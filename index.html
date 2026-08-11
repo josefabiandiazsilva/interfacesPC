@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interfaces de E/S — Aprende y practica</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1e2749;--muted:#5f6b7a;--line:#dfe6ef;--accent:#306998;--ok:#1d9e75;--bad:#e24b4a;}
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--ink);padding:22px;}
+.wrap{max-width:960px;margin:0 auto;}
+h1{font-size:24px;margin:0 0 4px;}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px;}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.tab{font-size:15px;padding:9px 18px;border:1.5px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink);}
+.tab.active{border-color:var(--accent);background:#eaf1fb;font-weight:600;}
+.panel{display:none;}.panel.on{display:block;}
+#board,#gboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;}
+.port{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:96px;justify-content:center;transition:.12s;}
+.port:hover{border-color:var(--accent);}
+.port svg{width:74px;height:50px;}
+.port .name{font-size:12px;font-weight:600;line-height:1.15;}
+.detail{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:18px;align-items:center;min-height:120px;}
+.detail svg{width:200px;height:135px;flex:none;background:#f7f9fc;border-radius:8px;}
+.detail .txt{font-size:15px;line-height:1.55;}
+.detail h3{margin:0 0 4px;font-size:19px;}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;margin-bottom:8px;}
+.pE{background:#e7f1fb;color:#185fa5;}.pS{background:#eaf3de;color:#3b6d11;}.pA{background:#f3ecfb;color:#534ab7;}.pN{background:#eee;color:#555;}.pW{background:#e1f5ee;color:#0f6e56;}
+.gtop{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:14px;color:var(--muted);}
+#score{margin-left:auto;font-weight:600;color:var(--ink);}
+.track{height:9px;background:#e6ecf4;border-radius:99px;overflow:hidden;margin-bottom:16px;}
+#bar{height:100%;width:0;background:var(--accent);transition:width .35s;}
+#scene{background:#eef3fa;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px;font-size:17px;line-height:1.5;min-height:54px;}
+#scene .tag{color:var(--muted);font-size:13px;}
+#stage{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:15px;line-height:1.6;color:var(--muted);min-height:70px;display:flex;gap:16px;align-items:center;}
+#stage svg{width:150px;height:100px;flex:none;background:#f7f9fc;border-radius:8px;opacity:0;transform:scale(.9);transition:.4s;}
+#stage.show svg{opacity:1;transform:scale(1);}
+#stage b{color:var(--ink);}
+.ok{color:var(--ok);font-weight:600;}.bad{color:var(--bad);font-weight:600;}
+.btn{font-size:14px;padding:9px 18px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;cursor:pointer;margin-top:6px;}
+.btn.sec{background:#fff;color:var(--ink);border-color:var(--line);}
+#report{display:none;}
+@media print{
+ body{background:#fff;padding:0;}
+ .wrap>*{display:none!important;}
+ #report{display:block!important;}
+ .rcase{page-break-inside:avoid;border:1px solid #ccc;border-radius:8px;padding:12px 14px;margin:0 0 12px;display:flex;gap:14px;align-items:center;}
+ .rcase svg{width:150px;height:100px;flex:none;}
+ .rcase h4{margin:0 0 4px;font-size:15px;}
+ .rcase p{margin:0;font-size:13px;color:#333;}
+}
+
+.continue{font-size:14px;padding:8px 16px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;cursor:pointer;margin-top:8px;display:inline-block;}
+.continue.sec{background:#fff;color:var(--ink);border-color:var(--line);}
+.prev{max-width:180px;max-height:120px;border:1px solid var(--line);border-radius:8px;margin-top:8px;display:block;object-fit:contain;}
+#up{margin-top:10px;}
+#up label{margin-right:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Interfaces de entrada y salida</h1>
+  <p class="sub">Primero apr&eacute;ndelas, luego resuelve escenarios reales, sube la foto de cada puerto y genera el PDF cuando quieras (parcial o al final).</p>
+  <div class="tabs">
+    <button class="tab active" id="tAp">Aprender</button>
+    <button class="tab" id="tJu">Practicar (escenarios)</button>
+  </div>
+
+  <div class="panel on" id="pAp">
+    <div id="board"></div>
+    <div class="detail" id="detail"><div class="txt" style="color:var(--muted)">Haz clic en cualquier interfaz para ver su imagen, tipo (entrada/salida), qu&eacute; hace y un ejemplo.</div></div>
+  </div>
+
+  <div class="panel" id="pJu">
+    <div class="gtop"><span id="lvl"></span><span id="score"></span><button class="continue sec" style="margin:0;padding:5px 12px;font-size:13px" onclick="genPDF()">Generar PDF ahora</button></div>
+    <div class="track"><div id="bar"></div></div>
+    <div id="scene"><span class="tag">Escenario</span><br><span id="task"></span></div>
+    <div id="gboard"></div>
+    <div id="stage"><div class="txt">Elige la interfaz correcta seg&uacute;n la situaci&oacute;n. Al acertar, sube una foto del puerto y avanza.</div></div>
+  </div>
+</div>
+
+<div id="report"></div>
+
+<script>
+/* ---------- IMÁGENES (SVG autocontenidas) ---------- */
+function P(inner){return '<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="112" height="72" rx="9" fill="#eef1f5" stroke="#c7cfd8" stroke-width="2"/>'+inner+'</svg>';}
+function pins(cx,cy,cols,rows,gap,col){var s='';for(var r=0;r<rows;r++){for(var c=0;c<cols;c++){s+='<circle cx="'+(cx+c*gap)+'" cy="'+(cy+r*gap)+'" r="1.6" fill="'+col+'"/>';}}return s;}
+const IMG={
+ usba:P('<rect x="34" y="30" width="52" height="22" rx="2" fill="#1a3d6b"/><rect x="40" y="42" width="34" height="7" fill="#cdd6e5"/>'),
+ usbb:P('<path d="M46 26 h28 v16 l-6 12 h-16 l-6 -12 z" fill="#2b2b2b"/><rect x="52" y="32" width="16" height="8" fill="#666"/>'),
+ usbc:P('<rect x="32" y="33" width="56" height="16" rx="8" fill="#333"/><rect x="40" y="38" width="40" height="6" rx="3" fill="#8b93a1"/>'),
+ microusb:P('<path d="M46 34 h28 l-4 12 h-20 z" fill="#333"/><rect x="52" y="37" width="16" height="4" fill="#888"/>'),
+ miniusb:P('<path d="M44 33 h32 l-5 13 h-22 z" fill="#333"/><rect x="52" y="37" width="16" height="4" fill="#888"/>'),
+ tb:P('<rect x="32" y="33" width="56" height="16" rx="8" fill="#222"/><rect x="40" y="38" width="40" height="6" rx="3" fill="#8b93a1"/><path d="M58 22 l-7 10 h5 l-3 8 9-11 h-5 z" fill="#2b8cff"/>'),
+ fw:P('<path d="M44 30 h32 v12 l-7 8 h-18 l-7 -8 z" fill="#2b2b2b"/><rect x="52" y="35" width="16" height="6" fill="#666"/>'),
+ esata:P('<rect x="36" y="32" width="48" height="16" rx="1.5" fill="#7a1414"/><rect x="42" y="37" width="36" height="6" fill="#e0b3b3"/>'),
+ rs232:P('<path d="M34 30 h52 l-6 20 h-40 z" fill="#3a3a3a"/>'+pins(46,37,5,1,7,'#d9a441')+pins(49,44,4,1,7,'#d9a441')),
+ lpt:P('<path d="M22 30 h76 l-6 20 h-64 z" fill="#3a3a3a"/>'+pins(34,36,13,1,4.6,'#d9a441')+pins(36,44,12,1,4.6,'#d9a441')),
+ ps2:P('<circle cx="60" cy="40" r="19" fill="#5a2d82"/><circle cx="60" cy="40" r="19" fill="none" stroke="#3d1e5a" stroke-width="2"/>'+pins(54,32,3,1,6,'#d9d9d9')+pins(52,40,4,1,6,'#d9d9d9')+'<rect x="58" y="26" width="4" height="5" fill="#d9d9d9"/>'),
+ hdmi:P('<path d="M36 30 h48 l-7 18 h-34 z" fill="#2b2b2b"/><path d="M44 34 h32 l-3 8 h-26 z" fill="#666"/>'),
+ minihdmi:P('<path d="M46 33 h28 l-5 13 h-18 z" fill="#2b2b2b"/><rect x="52" y="37" width="16" height="4" fill="#777"/>'),
+ dp:P('<path d="M36 30 h40 l8 8 v12 h-48 z" fill="#2b2b2b"/><rect x="44" y="36" width="30" height="8" fill="#666"/>'),
+ minidp:P('<path d="M46 33 h22 l5 5 v9 h-27 z" fill="#2b2b2b"/><rect x="52" y="38" width="14" height="4" fill="#777"/>'),
+ vga:P('<path d="M32 30 h56 l-6 20 h-44 z" fill="#123a8b"/>'+pins(44,36,5,1,7,'#d9d9d9')+pins(46,42,5,1,7,'#d9d9d9')+pins(48,48,4,1,7,'#d9d9d9')),
+ dvi:P('<rect x="32" y="28" width="48" height="24" rx="2" fill="#efefef" stroke="#aaa" stroke-width="1.5"/>'+pins(40,34,6,3,5,'#888')+'<rect x="82" y="32" width="8" height="16" rx="1" fill="#d0d0d0" stroke="#aaa"/><rect x="84" y="35" width="4" height="3" fill="#c9541f"/><rect x="84" y="42" width="4" height="3" fill="#c9541f"/>'),
+ svideo:P('<circle cx="60" cy="40" r="17" fill="#2b2b2b"/><circle cx="60" cy="40" r="17" fill="none" stroke="#111" stroke-width="2"/><circle cx="52" cy="36" r="2.4" fill="#ccc"/><circle cx="68" cy="36" r="2.4" fill="#ccc"/><circle cx="52" cy="46" r="2.4" fill="#ccc"/><circle cx="68" cy="46" r="2.4" fill="#ccc"/>'),
+ rca:P('<circle cx="60" cy="40" r="16" fill="#d4a017"/><circle cx="60" cy="40" r="16" fill="none" stroke="#a97e00" stroke-width="2"/><circle cx="60" cy="40" r="6" fill="#111"/>'),
+ rj45:P('<path d="M44 26 h32 v18 h-8 v5 h-16 v-5 h-8 z" fill="#2b2b2b"/>'+pins(50,31,6,1,4,'#d9a441')),
+ rj11:P('<path d="M50 28 h20 v14 h-5 v4 h-10 v-4 h-5 z" fill="#2b2b2b"/>'+pins(55,32,4,1,3.5,'#d9a441')),
+ audio:P('<circle cx="44" cy="40" r="9" fill="#2fa84f"/><circle cx="44" cy="40" r="3.2" fill="#111"/><circle cx="60" cy="40" r="9" fill="#ff7fa8"/><circle cx="60" cy="40" r="3.2" fill="#111"/><circle cx="76" cy="40" r="9" fill="#5b8bff"/><circle cx="76" cy="40" r="3.2" fill="#111"/>'),
+ optico:P('<rect x="44" y="28" width="32" height="24" rx="3" fill="#141414"/><path d="M50 34 h20 v12 h-20 z" fill="#3a0000"/><rect x="54" y="37" width="12" height="6" rx="1" fill="#ff2e2e"/>'),
+ coax:P('<circle cx="60" cy="40" r="16" fill="#e2711d"/><circle cx="60" cy="40" r="16" fill="none" stroke="#a24d09" stroke-width="2"/><circle cx="60" cy="40" r="6" fill="#111"/><circle cx="60" cy="40" r="2" fill="#ccc"/>'),
+ sd:P('<path d="M44 28 h24 l8 8 v16 h-32 z" fill="#e8e8e8" stroke="#aaa" stroke-width="1.5"/>'+pins(48,33,5,1,4,'#c9a227')+'<rect x="46" y="30" width="6" height="0" /> '),
+ kensington:P('<rect x="48" y="34" width="24" height="12" rx="6" fill="#111"/><rect x="53" y="37" width="14" height="6" rx="3" fill="#444"/>'),
+ power:P('<rect x="42" y="28" width="36" height="24" rx="3" fill="#141414"/><rect x="50" y="34" width="4" height="9" fill="#bbb"/><rect x="58" y="34" width="4" height="9" fill="#bbb"/><rect x="66" y="34" width="4" height="9" fill="#bbb"/>'),
+ wifi:P('<g fill="none" stroke="#185fa5" stroke-width="4" stroke-linecap="round"><path d="M38 42 a30 30 0 0 1 44 0"/><path d="M46 50 a19 19 0 0 1 28 0"/></g><circle cx="60" cy="58" r="4" fill="#185fa5"/>'),
+ bt:P('<circle cx="60" cy="40" r="18" fill="#0a3d91"/><path d="M60 26 L67 34 L54 47 M60 54 L67 46 L54 33 M60 26 L60 54" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')
+};
+/* ---------- DATOS ---------- */
+const PORTS=[
+ {id:"usba",n:"USB-A",t:"A",f:"Bus universal para perif&eacute;ricos y datos.",ej:"Teclado, mouse, memoria USB."},
+ {id:"usbb",n:"USB-B",t:"A",f:"Extremo cuadrado del USB hacia el dispositivo.",ej:"Impresoras y esc&aacute;neres de escritorio."},
+ {id:"usbc",n:"USB-C",t:"A",f:"Reversible: datos, video y carga.",ej:"Port&aacute;tiles y celulares actuales."},
+ {id:"microusb",n:"Micro-USB",t:"A",f:"Conector peque&ntilde;o de datos/carga.",ej:"Celulares y tablets antiguos."},
+ {id:"miniusb",n:"Mini-USB",t:"A",f:"Conector previo al micro-USB.",ej:"C&aacute;maras y MP3 antiguos."},
+ {id:"tb",n:"Thunderbolt",t:"A",f:"Alta velocidad sobre conector USB-C.",ej:"SSD externos, docks, monitores."},
+ {id:"fw",n:"FireWire",t:"A",f:"IEEE 1394, video digital en tiempo real.",ej:"Videoc&aacute;maras MiniDV."},
+ {id:"esata",n:"eSATA",t:"A",f:"Bus SATA expuesto al exterior.",ej:"Discos duros externos r&aacute;pidos."},
+ {id:"rs232",n:"RS-232 (serie DB9)",t:"A",f:"Comunicaci&oacute;n serie punto a punto.",ej:"Consola de routers/switches."},
+ {id:"lpt",n:"Paralelo (DB25/LPT)",t:"A",f:"Transmisi&oacute;n en paralelo, 25 pines.",ej:"Impresoras matriciales antiguas."},
+ {id:"ps2",n:"PS/2",t:"E",f:"Conexi&oacute;n de perif&eacute;ricos de entrada.",ej:"Teclado (morado) y mouse (verde)."},
+ {id:"hdmi",n:"HDMI",t:"S",f:"Audio y video digital en un cable.",ej:"Monitor, TV, proyector moderno."},
+ {id:"minihdmi",n:"Mini-HDMI",t:"S",f:"Versi&oacute;n compacta de HDMI.",ej:"C&aacute;maras y tablets."},
+ {id:"dp",n:"DisplayPort",t:"S",f:"Video/audio digital de alto rendimiento.",ej:"Monitores de alta resoluci&oacute;n/refresco."},
+ {id:"minidp",n:"Mini DisplayPort",t:"S",f:"DisplayPort compacto (y Thunderbolt 1/2).",ej:"Port&aacute;tiles Apple antiguos."},
+ {id:"vga",n:"VGA (DB15)",t:"S",f:"Video anal&oacute;gico, 15 pines.",ej:"Monitores y proyectores viejos."},
+ {id:"dvi",n:"DVI",t:"S",f:"Video digital (a veces anal&oacute;gico).",ej:"Monitores previos a HDMI."},
+ {id:"svideo",n:"S-Video",t:"S",f:"Video anal&oacute;gico separado, 4 pines.",ej:"Capturadoras y TV antiguos."},
+ {id:"rca",n:"RCA / Compuesto",t:"S",f:"Video (amarillo) y audio (rojo/blanco).",ej:"Consolas cl&aacute;sicas a TV CRT."},
+ {id:"rj45",n:"Ethernet (RJ45)",t:"A",f:"Red de datos por cable.",ej:"Conexi&oacute;n LAN a internet."},
+ {id:"rj11",n:"RJ11 (tel&eacute;fono)",t:"A",f:"L&iacute;nea telef&oacute;nica/DSL, m&aacute;s angosto.",ej:"M&oacute;dem telef&oacute;nico."},
+ {id:"audio",n:"Audio 3.5mm",t:"A",f:"Audio anal&oacute;gico (verde salida, rosa mic, azul entrada).",ej:"Parlantes, aud&iacute;fonos, micr&oacute;fono."},
+ {id:"optico",n:"&Oacute;ptico S/PDIF",t:"S",f:"Audio digital por fibra &oacute;ptica (TOSLINK).",ej:"Home theater sin ruido el&eacute;ctrico."},
+ {id:"coax",n:"Coaxial S/PDIF",t:"S",f:"Audio digital por cable coaxial (RCA naranja).",ej:"Equipos de sonido digitales."},
+ {id:"sd",n:"Lector SD",t:"A",f:"Lee/escribe tarjetas de memoria.",ej:"Tarjeta de la c&aacute;mara."},
+ {id:"kensington",n:"Ranura Kensington",t:"N",f:"Anclaje f&iacute;sico antirrobo.",ej:"Asegurar el equipo a la mesa."},
+ {id:"power",n:"Alimentaci&oacute;n (C14)",t:"E",f:"Entrada de energ&iacute;a el&eacute;ctrica.",ej:"Cable de poder a la fuente."},
+ {id:"wifi",n:"Wi-Fi",t:"W",f:"Red inal&aacute;mbrica de datos (WLAN).",ej:"Conectarse a internet sin cable."},
+ {id:"bt",n:"Bluetooth",t:"W",f:"Enlace inal&aacute;mbrico de corto alcance (WPAN).",ej:"Aud&iacute;fonos, teclado o mouse sin cable."}
+];
+const TYPE={E:["pE","Entrada"],S:["pS","Salida"],A:["pA","Entrada/Salida"],N:["pN","Seguridad"],W:["pW","Inal&aacute;mbrica"]};
+const SC=[
+ {t:"Tu port&aacute;til moderno no tiene HDMI y debes proyectar video. &iquest;Qu&eacute; salida del port&aacute;til usas con adaptador?",ok:["usbc","tb","minidp"],e:"USB-C/Thunderbolt (o mini DisplayPort) llevan video con el adaptador adecuado."},
+ {t:"Quieres sonido envolvente digital hacia el home theater usando fibra &oacute;ptica.",ok:["optico"],e:"El &oacute;ptico S/PDIF (TOSLINK) transmite audio digital por luz."},
+ {t:"Necesitas audio digital pero tu equipo solo tiene un conector coaxial naranja tipo RCA.",ok:["coax"],e:"El coaxial S/PDIF lleva audio digital por cable, no por fibra."},
+ {t:"Conectas una consola cl&aacute;sica a un TV CRT con un &uacute;nico conector de video amarillo.",ok:["rca"],e:"El video compuesto (RCA amarillo) era el est&aacute;ndar en TV antiguos."},
+ {t:"Capturas video de una tarjeta antigua por un conector redondo de 4 pines, sin audio.",ok:["svideo"],e:"S-Video separa luminancia y color; solo transporta video."},
+ {t:"Pasas las fotos de tu r&eacute;flex al PC con su cable de datos.",ok:["usba","usbc"],e:"Las c&aacute;maras usan USB (A o C) para transferir datos."},
+ {t:"Conectas una impresora de escritorio actual con su cable de extremo cuadrado.",ok:["usbb"],e:"El extremo USB-B (cuadrado) va del PC a la impresora."},
+ {t:"Cargas y sincronizas un tel&eacute;fono Android de hace unos a&ntilde;os.",ok:["microusb"],e:"Micro-USB fue el est&aacute;ndar previo a USB-C en m&oacute;viles."},
+ {t:"Conectas una c&aacute;mara compacta de hace 15 a&ntilde;os con conector trapezoidal peque&ntilde;o.",ok:["miniusb"],e:"Mini-USB era com&uacute;n en c&aacute;maras y reproductores."},
+ {t:"Conectas un SSD externo a m&aacute;xima velocidad en un equipo compatible.",ok:["tb"],e:"Thunderbolt ofrece el mayor ancho de banda para almacenamiento."},
+ {t:"Capturas en tiempo real desde una videoc&aacute;mara MiniDV.",ok:["fw"],e:"FireWire (IEEE 1394) se dise&ntilde;&oacute; para video digital continuo."},
+ {t:"Conectas un disco que expone el bus SATA sin abrir el gabinete.",ok:["esata"],e:"eSATA lleva el bus SATA hacia un disco externo."},
+ {t:"Configuras por consola un switch administrable de red.",ok:["rs232"],e:"La consola usa RS-232 serie; NO es un puerto de red."},
+ {t:"Conectas una impresora matricial heredada por su puerto ancho de 25 pines.",ok:["lpt"],e:"El puerto paralelo (DB25/LPT) serv&iacute;a para impresoras antiguas."},
+ {t:"Reutilizas un teclado antiguo con conector redondo de 6 pines.",ok:["ps2"],e:"PS/2 conecta perif&eacute;ricos de entrada heredados."},
+ {t:"Conectas el PC a la red LAN de la empresa por cable.",ok:["rj45"],e:"Ethernet (RJ45) es la interfaz de red cableada."},
+ {t:"Conectas la l&iacute;nea telef&oacute;nica/DSL al m&oacute;dem (conector angosto de 4 pines).",ok:["rj11"],e:"RJ11 es la toma telef&oacute;nica; m&aacute;s peque&ntilde;a que RJ45."},
+ {t:"Conectas unos parlantes anal&oacute;gicos amplificados.",ok:["audio"],e:"El jack verde de 3.5mm es la salida de audio anal&oacute;gico."},
+ {t:"Instalas un segundo monitor 4K a 144 Hz con la mejor interfaz digital.",ok:["dp","hdmi"],e:"DisplayPort maneja mejor alta resoluci&oacute;n y refresco; HDMI tambi&eacute;n sirve."},
+ {t:"Conectas un proyector de sala antiguo con entrada anal&oacute;gica de 15 pines.",ok:["vga"],e:"VGA transporta video anal&oacute;gico."},
+ {t:"Conectas un monitor por interfaz digital blanca con tornillos laterales.",ok:["dvi"],e:"DVI fue el paso digital previo a HDMI."},
+ {t:"Lees directamente la tarjeta de memoria de la c&aacute;mara.",ok:["sd"],e:"El lector SD accede a la tarjeta sin cables."},
+ {t:"Aseguras f&iacute;sicamente el port&aacute;til a la mesa en el laboratorio.",ok:["kensington"],e:"La ranura Kensington es un anclaje antirrobo, no transmite datos."},
+ {t:"Enchufas el equipo de escritorio a la corriente el&eacute;ctrica.",ok:["power"],e:"El conector de alimentaci&oacute;n (C14) recibe la energ&iacute;a."},
+ {t:"Conectas unos aud&iacute;fonos sin cable de corto alcance.",ok:["bt"],e:"Bluetooth enlaza dispositivos cercanos sin cables."},
+ {t:"Te conectas a internet en una cafeter&iacute;a sin cable de red.",ok:["wifi"],e:"Wi-Fi es la red inal&aacute;mbrica (WLAN)."},
+ {t:"Env&iacute;as un archivo a un celular cercano sin cables ni internet.",ok:["bt"],e:"Bluetooth sirve para transferencias de corto alcance."}
+];
+/* ---------- APRENDER ---------- */
+const board=document.getElementById("board"),detail=document.getElementById("detail");
+PORTS.forEach(p=>{const b=document.createElement("div");b.className="port";b.innerHTML=IMG[p.id]+'<div class="name">'+p.n+'</div>';b.onclick=()=>{[...board.children].forEach(x=>x.style.borderColor="");b.style.borderColor="var(--accent)";const ty=TYPE[p.t];detail.innerHTML=IMG[p.id]+'<div class="txt"><h3>'+p.n+'</h3><span class="pill '+ty[0]+'">'+ty[1]+'</span><div><b>Funci&oacute;n:</b> '+p.f+'</div><div><b>Ejemplo:</b> '+p.ej+'</div></div>';};board.appendChild(b);});
+/* ---------- PRACTICAR ---------- */
+const gboard=document.getElementById("gboard"),task=document.getElementById("task"),stage=document.getElementById("stage"),bar=document.getElementById("bar"),lvl=document.getElementById("lvl"),score=document.getElementById("score"),scene=document.getElementById("scene");
+let order,idx,points,firstTry,done,solved,locked;
+const GAMEN=24;
+function gstart(){order=SC.map((_,i)=>i).sort(()=>Math.random()-0.5).slice(0,GAMEN);idx=0;points=0;done=0;solved=[];locked=false;scene.style.display="block";grender();gshow();}
+function grender(){gboard.innerHTML="";PORTS.forEach(p=>{const b=document.createElement("div");b.className="port";b.dataset.id=p.id;b.innerHTML=IMG[p.id]+'<div class="name">'+p.n+'</div>';b.onclick=()=>pick(p,b);gboard.appendChild(b);});}
+function gshow(){const s=SC[order[idx]];task.innerHTML=s.t;firstTry=true;locked=false;lvl.textContent="Escenario "+(idx+1)+" de "+GAMEN;score.textContent="Puntaje: "+points;bar.style.width=(done/GAMEN*100)+"%";stage.className="";stage.innerHTML='<div class="txt">Selecciona la interfaz correcta para esta situaci&oacute;n.</div>';}
+function pick(p,b){if(locked)return;const s=SC[order[idx]];if(s.ok.includes(p.id)){locked=true;if(firstTry)points++;done++;b.style.borderColor="var(--ok)";b.style.borderWidth="3px";showUpload(p,s);}else{firstTry=false;b.style.borderColor="var(--bad)";b.style.borderWidth="3px";stage.className="";stage.innerHTML='<div class="txt"><span class="bad">Casi.</span> Esa interfaz no encaja. Piensa en el tipo de se&ntilde;al (video, audio, datos, red) e int&eacute;ntalo otra vez.</div>';setTimeout(()=>{b.style.borderColor="";b.style.borderWidth="1.5px";},700);}}
+let pending=null,pendingImg=null;
+function showUpload(p,s){pending={t:s.t,id:p.id,n:p.n,e:s.e};pendingImg=null;stage.className="show";stage.innerHTML=IMG[p.id]+'<div class="txt"><span class="ok">&#10003; Correcto: '+p.n+'</span><br>'+s.e+'<div id="up"><label class="continue sec">Subir foto del puerto<input type="file" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this)"></label><span id="upinfo" style="color:var(--muted);font-size:13px">(opcional)</span><div id="prevwrap"></div><button class="continue" onclick="continueScenario()">Continuar</button></div></div>';}
+function handleFile(inp){const fl=inp.files[0];if(!fl)return;const rd=new FileReader();rd.onload=ev=>{const im=new Image();im.onload=()=>{const max=700;let w=im.width,h=im.height;if(w>h&&w>max){h=h*max/w;w=max;}else if(h>=w&&h>max){w=w*max/h;h=max;}const cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(im,0,0,w,h);pendingImg=cv.toDataURL("image/jpeg",0.85);document.getElementById("prevwrap").innerHTML='<img class="prev" src="'+pendingImg+'" alt="foto del puerto">';document.getElementById("upinfo").innerHTML='<span class="ok">&#10003; imagen cargada</span>';};im.src=ev.target.result;};rd.readAsDataURL(fl);}
+function continueScenario(){solved.push(Object.assign({img:pendingImg},pending));gnext();}
+let groupPhoto=null,groupNames="",groupAuth=false;
+function handleGroup(inp){const fl=inp.files[0];if(!fl)return;const rd=new FileReader();rd.onload=ev=>{const im=new Image();im.onload=()=>{const max=900;let w=im.width,h=im.height;if(w>h&&w>max){h=h*max/w;w=max;}else if(h>=w&&h>max){w=w*max/h;h=max;}const cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(im,0,0,w,h);groupPhoto=cv.toDataURL("image/jpeg",0.85);document.getElementById("gprev").innerHTML='<img class="prev" src="'+groupPhoto+'" alt="foto de grupo" style="max-width:260px;max-height:170px">';};im.src=ev.target.result;};rd.readAsDataURL(fl);}
+function groupBlock(){const el=document.getElementById("members");const names=(el&&el.value.trim())||groupNames||"";const photo=groupPhoto?'<img src="'+groupPhoto+'" style="width:230px;height:auto;max-height:160px;object-fit:contain;border:1px solid #ccc;border-radius:6px">':'<div style="width:230px;height:150px;border:1px dashed #999;border-radius:6px;display:flex;align-items:center;justify-content:center;font:12px Arial;color:#999">Espacio para foto de grupo</div>';const nm=names?('<p style="font:13px Arial"><b>Integrantes:</b> '+names+'</p>'):('<p style="font:13px Arial"><b>Integrantes:</b></p><p style="font:13px Arial;color:#333;line-height:2.2">______________________________<br>______________________________<br>______________________________</p>');var chk=document.getElementById('authchk');var auth=((chk?chk.checked:groupAuth))?'S&iacute;':'&mdash;';return '<div class="rcase" style="border:2px solid #306998">'+photo+'<div style="font-family:Arial"><h4>Punto 25 &mdash; Grupo (&uacute;ltimo)</h4>'+nm+'<p style="font:11px Arial;color:#666;max-width:430px">Autorizaci&oacute;n de imagen: uso &uacute;nicamente con fines acad&eacute;micos de clase; no se publicar&aacute; ni compartir&aacute; fuera del contexto educativo. Autorizado: '+auth+'</p></div></div>';}
+const AUTH='<p style="font-size:13px;color:var(--muted);line-height:1.5;margin:6px 0 0">Autorizaci&oacute;n de imagen: los integrantes autorizan el uso de esta fotograf&iacute;a &uacute;nicamente con fines acad&eacute;micos dentro de la clase. No se publicar&aacute; ni compartir&aacute; fuera del contexto educativo.</p>';
+function groupStep(){bar.style.width="100%";scene.style.display="none";gboard.style.display="none";lvl.innerHTML="Punto 25 de 25 (&uacute;ltimo)";score.textContent="Puntaje: "+points+" / "+GAMEN;stage.className="show";stage.innerHTML='<div class="txt" style="width:100%"><h3 style="margin:0 0 4px">Punto 25 &middot; Foto de grupo</h3>'+AUTH+'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0"><label class="continue sec" style="margin:0">Subir foto de grupo<input type="file" accept="image/*" style="display:none" onchange="handleGroup(this)"></label><input id="members" placeholder="Integrantes (separados por comas)" style="flex:1;min-width:220px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:14px"></div><label style="font-size:13px;color:var(--ink);display:block;margin-bottom:12px"><input type="checkbox" id="authchk"> Autorizamos el uso de la imagen para fines de clase.</label><div id="gprev"></div><button class="continue" onclick="finish()">Finalizar y generar resumen</button></div>';}
+function gnext(){[...gboard.children].forEach(x=>{x.style.borderColor="";x.style.borderWidth="1.5px";});idx++;if(idx>=GAMEN){groupStep();return;}gshow();}
+function finish(){var mi=document.getElementById("members");if(mi)groupNames=mi.value.trim();var ck=document.getElementById("authchk");if(ck)groupAuth=ck.checked;bar.style.width="100%";scene.style.display="none";gboard.style.display="none";lvl.textContent="Misi&oacute;n completa";score.textContent="Puntaje: "+points+" / "+GAMEN;stage.className="show";stage.innerHTML='<div class="txt"><b>&iexcl;Completado!</b> Acertaste '+points+' de '+GAMEN+' al primer intento.<br><button class="btn" onclick="genPDF()">Generar PDF de resultados</button> <button class="btn sec" onclick="gstart();gboard.style.display=\'grid\'">Jugar de nuevo</button></div>';}
+/* ---------- PDF (motor de impresión del navegador) ---------- */
+function genPDF(){if(!solved.length){alert("A\u00fan no has resuelto ning\u00fan escenario para incluir en el PDF.");return;}const r=document.getElementById("report");let h='<h2 style="font-family:Arial;margin:0 0 4px">Interfaces de E/S &mdash; Resultados</h2><p style="font-family:Arial;color:#444;margin:0 0 16px">Puntaje: '+points+' de '+GAMEN+' al primer intento. Escenarios resueltos: '+solved.length+' de '+GAMEN+'.</p>'+groupBlock();solved.forEach((c,i)=>{const up=c.img?'<img src="'+c.img+'" style="width:150px;height:auto;max-height:110px;object-fit:contain;border:1px solid #ccc;border-radius:6px">':'<div style="width:150px;font:12px Arial;color:#999;text-align:center">Sin imagen subida</div>';h+='<div class="rcase">'+IMG[c.id]+up+'<div style="font-family:Arial"><h4>Caso '+(i+1)+'</h4><p><b>Situaci&oacute;n:</b> '+c.t+'</p><p><b>Interfaz correcta:</b> '+c.n+'</p><p><b>Foto del estudiante:</b> '+(c.img?'incluida':'no subida')+'</p><p><b>Por qu&eacute;:</b> '+c.e+'</p></div></div>';});r.innerHTML=h;window.print();}
+/* ---------- TABS ---------- */
+function tab(ap){document.getElementById("tAp").classList.toggle("active",ap);document.getElementById("tJu").classList.toggle("active",!ap);document.getElementById("pAp").classList.toggle("on",ap);document.getElementById("pJu").classList.toggle("on",!ap);}
+document.getElementById("tAp").onclick=()=>tab(true);
+document.getElementById("tJu").onclick=()=>{tab(false);gboard.style.display="grid";gstart();};
+</script>
+</body>
+</html>
